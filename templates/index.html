@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Cafe - DevOps Demo</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f6f7f9;
+      color: #222;
+    }
+    h1, h2 { margin-top: 0; }
+    .top-section {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .product-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .price { color: #666; font-size: 14px; margin-top: 4px; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    button.btn-checkout {
+      width: 100%;
+      padding: 10px;
+      font-size: 15px;
+      background: #16a34a;
+      margin-top: 12px;
+    }
+    button.btn-checkout:hover { background: #15803d; }
+    button.btn-checkout:disabled { background: #9ca3af; cursor: not-allowed; }
+    .cart-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px dashed #e5e7eb;
+      font-size: 14px;
+    }
+    .cart-total {
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      margin-top: 12px;
+      font-size: 16px;
+    }
+    .order-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #fafafa;
+    }
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .order-items { font-size: 14px; color: #444; }
+    .empty { color: #888; font-size: 14px; }
+    .remove-btn {
+      background: #ef4444;
+      padding: 2px 6px;
+      font-size: 12px;
+      margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mini Cafe</h1>
+
+  <!-- Top Section: Products & Cart -->
+  <div class="top-section">
+    <div class="card">
+      <h2>Products (10 Items)</h2>
+      <div class="product-grid">
+        {% for p in products %}
+        <div class="product-item">
+          <div>
+            <div><strong>{{ p.name }}</strong></div>
+            <div class="price">RM {{ "%.2f"|format(p.price) }}</div>
+          </div>
+          <button onclick="addToCart({{ p.id }}, '{{ p.name }}', {{ p.price }})">Add to Cart</button>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Cart</h2>
+      <div id="cart-list" class="empty">Your cart is empty</div>
+      <div class="cart-total">
+        <span>Total:</span>
+        <span id="cart-total">RM 0.00</span>
+      </div>
+      <button id="checkout-btn" class="btn-checkout" onclick="checkout()" disabled>Checkout</button>
+    </div>
+  </div>
+
+  <!-- Bottom Section: Placed Orders -->
+  <div class="card">
+    <h2>Placed Orders</h2>
+    <div id="orders-list">
+      {% if orders %}
+        {% for o in orders %}
+        <div class="order-card">
+          <div class="order-header">
+            <span>Order #{{ o.id }} ({{ o.created_at }})</span>
+            <span>Total: RM {{ "%.2f"|format(o.total) }}</span>
+          </div>
+          <div class="order-items">
+            {% for item in o.items %}
+              <div>{{ item.name }} × {{ item.qty }} = RM {{ "%.2f"|format(item.subtotal) }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty">No orders yet. Add items above and click Checkout.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    const cart = {};
+
+    function addToCart(id, name, price) {
+      if (!cart[id]) {
+        cart[id] = { id, name, price, qty: 0 };
+      }
+      cart[id].qty += 1;
+      renderCart();
+    }
+
+    function removeFromCart(id) {
+      delete cart[id];
+      renderCart();
+    }
+
+    function renderCart() {
+      const listEl = document.getElementById("cart-list");
+      const totalEl = document.getElementById("cart-total");
+      const btnEl = document.getElementById("checkout-btn");
+      const items = Object.values(cart);
+
+      if (items.length === 0) {
+        listEl.className = "empty";
+        listEl.innerHTML = "Your cart is empty";
+        totalEl.textContent = "RM 0.00";
+        btnEl.disabled = true;
+        return;
+      }
+
+      listEl.className = "";
+      let total = 0;
+      listEl.innerHTML = items.map(item => {
+        const sub = item.price * item.qty;
+        total += sub;
+        return `
+          <div class="cart-row">
+            <span>${item.name} × ${item.qty}</span>
+            <span>
+              RM ${sub.toFixed(2)}
+              <button class="remove-btn" onclick="removeFromCart(${item.id})">Remove</button>
+            </span>
+          </div>
+        `;
+      }).join("");
+
+      totalEl.textContent = `RM ${total.toFixed(2)}`;
+      btnEl.disabled = false;
+    }
+
+    async function checkout() {
+      const items = Object.values(cart).map(i => ({ id: i.id, qty: i.qty }));
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items })
+      });
+
+      if (!res.ok) {
+        alert("Checkout failed");
+        return;
+      }
+
+      const order = await res.json();
+      prependOrder(order);
+
+      // Clear cart
+      for (const k in cart) delete cart[k];
+      renderCart();
+    }
+
+    function prependOrder(order) {
+      const ordersEl = document.getElementById("orders-list");
+      const emptyEl = ordersEl.querySelector(".empty");
+      if (emptyEl) emptyEl.remove();
+
+      const itemsHtml = order.items
+        .map(item => `<div>${item.name} × ${item.qty} = RM ${item.subtotal.toFixed(2)}</div>`)
+        .join("");
+
+      const card = document.createElement("div");
+      card.className = "order-card";
+      card.innerHTML = `
+        <div class="order-header">
+          <span>Order #${order.id} (${order.created_at})</span>
+          <span>Total: RM ${order.total.toFixed(2)}</span>
+        </div>
+        <div class="order-items">${itemsHtml}</div>
+      `;
+      ordersEl.prepend(card);
+    }
+  </script>
+</body>
+</html>
