@@ -21,10 +21,20 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
+        # run: |
+        #   python -m pip install --upgrade pip
+        #   python -m pip install -r requirements.txt
+        #   python -m pip install pytest
         run: |
+          echo "===== CURRENT DIRECTORY ====="
+          pwd
+          echo "===== REQUIREMENTS CONTENT ====="
+          cat requirements.txt
+          echo "===== INSTALL DEPENDENCIES ====="
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -m pip install pytest
+          echo "===== CHECK PYTEST ====="
+          python -m pip show pytest
 
       - name: Verify pytest installation
         run: |
