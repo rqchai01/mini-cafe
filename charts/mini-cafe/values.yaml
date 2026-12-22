@@ -1,0 +1,19 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/rqchai01/mini-cafe
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 5000
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
